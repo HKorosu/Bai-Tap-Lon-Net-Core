@@ -1,0 +1,89 @@
+@model BTLNetCore.Models.Song
+
+@{
+ViewData["Title"] = "Chi tiết bài hát";
+Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-5">
+    <div class="row">
+        <!-- Ảnh bìa -->
+        <div class="col-md-4">
+            @if (!string.IsNullOrEmpty(Model.ThumbnailURL))
+            {
+            <img src="@Model.ThumbnailURL" class="img-fluid rounded" alt="@Model.Title">
+            }
+            else
+            {
+            <div class="bg-light p-5 text-center rounded">
+                <p>Không có ảnh</p>
+            </div>
+            }
+        </div>
+
+        <!-- Thông tin -->
+        <div class="col-md-8">
+            <h1>@Model.Title</h1>
+
+            <p><strong>Ca sĩ:</strong> @Model.Singer?.Name</p>
+            <p><strong>Nhạc sĩ:</strong> @Model.Composer?.Name</p>
+            <p><strong>Ngày phát hành:</strong> @Model.ReleaseDate.ToString("dd/MM/yyyy")</p>
+
+            <!-- Nút Play -->
+            @if (!string.IsNullOrEmpty(Model.MP3Link))
+            {
+            <button class="btn btn-info btn-lg mb-3" onclick="playSong('@Model.MP3Link')">
+                ▶️ Phát nhạc
+            </button>
+            }
+
+            <!-- Nút Sửa & Xóa -->
+            <div class="mb-3">
+                <a href="@Url.Action("Edit", new { id = Model.Id })" class="btn btn-warning">Sửa</a>
+                <button class="btn btn-danger" onclick="deleteSong(@Model.Id)">Xóa</button>
+                <a href="@Url.Action("Index")" class="btn btn-secondary">Quay lại</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lời bài hát -->
+    <div class="mt-5">
+        <h2>Lời bài hát</h2>
+        <div class="bg-light p-3 rounded">
+            @Html.Raw(Model.Lyrics)
+        </div>
+    </div>
+</div>
+
+<script>
+    function playSong(mp3Link) {
+        if (!mp3Link) {
+            alert('Bài hát chưa có file mp3');
+            return;
+        }
+        let audio = new Audio(mp3Link);
+        audio.play();
+    }
+
+    function deleteSong(id) {
+        if (confirm('Bạn chắc chắn muốn xóa bài hát này?')) {
+            fetch('@Url.Action("Delete")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                },
+                body: JSON.stringify({ id: id })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Xóa thành công!');
+                        window.location.href = '@Url.Action("Index")';
+                    } else {
+                        alert('Lỗi: ' + data.message);
+                    }
+                });
+        }
+    }
+</script>

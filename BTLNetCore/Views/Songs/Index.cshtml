@@ -1,0 +1,187 @@
+@model BTLNetCore.ViewModels.SongListViewModel
+
+@{
+    ViewData["Title"] = "Danh sách bài hát";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-5">
+    <h1>Danh sách bài hát</h1>
+    
+    <!-- Tìm kiếm -->
+    <form method="get" asp-action="Index" class="mb-3">
+        <div class="input-group">
+            <input type="text" name="searchTerm" value="@Model.SearchTerm" 
+                   class="form-control" placeholder="Tìm kiếm bài hát...">
+            <button class="btn btn-primary" type="submit">Tìm kiếm</button>
+            <a href="@Url.Action("Index")" class="btn btn-secondary">Đặt lại</a>
+        </div>
+    </form>
+
+    <!-- Nút tạo mới -->
+    <a href="@Url.Action("Create")" class="btn btn-success mb-3">+ Thêm bài hát mới</a>
+
+    <!-- Danh sách bài hát -->
+    @if (Model.Songs.Any())
+    {
+        <table class="table table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th>STT</th>
+                    <th>Tiêu đề</th>
+                    <th>Ca sĩ</th>
+                    <th>Nhạc sĩ</th>
+                    <th>Ngày phát hành</th>
+                    <th>Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{int index = (Model.Page - 1) * Model.PageSize + 1;}
+                @foreach (var song in Model.Songs)
+                {
+                    <tr>
+                        <td>@(index++)</td>
+                        <td>@song.Title</td>
+                        <td>@song.Singer?.Name</td>
+                        <td>@song.Composer?.Name</td>
+                        <td>@song.ReleaseDate.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="playSong('@song.MP3Link')">
+                                ▶️ Play
+                            </button>
+                            <a href="@Url.Action("Details", new { id = song.Id })" 
+                               class="btn btn-sm btn-primary">Xem</a>
+                            <a href="@Url.Action("Edit", new { id = song.Id })" 
+                               class="btn btn-sm btn-warning">Sửa</a>
+                            <button class="btn btn-sm btn-danger" 
+                                    onclick="deleteSong(@song.Id)">Xóa</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="alert alert-warning">Không có bài hát nào.</p>
+    }
+
+    <!-- Phân trang -->
+    <nav aria-label="Page navigation">
+        <ul class="pagination">
+            <!-- Nút Previous -->
+            @if (Model.Page > 1)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="@Url.Action("Index", new { page = Model.Page - 1, searchTerm = Model.SearchTerm })">
+                        ← Previous
+                    </a>
+                </li>
+            }
+            else
+            {
+                <li class="page-item disabled">
+                    <span class="page-link">← Previous</span>
+                </li>
+            }
+
+            <!-- Các số trang -->
+            @for (int i = 1; i <= Model.TotalPages; i++)
+            {
+                if (i == Model.Page)
+                {
+                    <li class="page-item active">
+                        <span class="page-link">@i</span>
+                    </li>
+                }
+                else
+                {
+                    <li class="page-item">
+                        <a class="page-link" href="@Url.Action("Index", new { page = i, searchTerm = Model.SearchTerm })">@i</a>
+                    </li>
+                }
+            }
+
+            <!-- Nút Next -->
+            @if (Model.Page < Model.TotalPages)
+            {
+                <li class="page-item">
+                    <a class="page-link" href="@Url.Action("Index", new { page = Model.Page + 1, searchTerm = Model.SearchTerm })">
+                        Next →
+                    </a>
+                </li>
+            }
+            else
+            {
+                <li class="page-item disabled">
+                    <span class="page-link">Next →</span>
+                </li>
+            }
+        </ul>
+    </nav>
+</div>
+
+<!-- JavaScript xử lý Play và Delete -->
+<script>
+    function playSong(mp3Link) {
+        if (!mp3Link) {
+            alert('Bài hát chưa có file mp3');
+            return;
+        }
+        let audio = new Audio(mp3Link);
+        audio.play();
+    }
+
+    <script>
+        function playSong(mp3Link) {
+        if (!mp3Link) {
+        alert('Bài hát chưa có file mp3');
+        return;
+    }
+        let audio = new Audio(mp3Link);
+        audio.play().catch(err => console.error('Play error:', err));
+    }
+
+        function deleteSong(id) {
+        if (!confirm('Bạn chắc chắn muốn xóa bài hát này?')) return;
+
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+        if (!token) {
+        alert('Lỗi: Token CSRF không tìm thấy');
+        console.error('CSRF token not found');
+        return;
+    }
+
+        fetch('@Url.Action("Delete")', {
+        method: 'POST',
+        headers: {
+        'Content-Type': 'application/json',
+        'RequestVerificationToken': token
+    },
+        body: JSON.stringify({ id: id })
+    })
+        .then(response => {
+        console.log('Delete response status:', response.status);
+        if (!response.ok) {
+        return response.text().then(text => {
+        throw new Error(`HTTP ${response.status}: ${text.substring(0, 200)}`);
+    });
+    }
+        return response.json();
+    })
+        .then(data => {
+        console.log('Delete success:', data);
+        if (data.success) {
+        alert('Xóa thành công!');
+        location.reload();
+    } else {
+        alert('Lỗi: ' + (data.message || 'Không thể xóa'));
+    }
+    })
+        .catch(err => {
+        console.error('Delete error:', err);
+        alert('Lỗi: ' + err.message);
+    });
+    }
+</script>

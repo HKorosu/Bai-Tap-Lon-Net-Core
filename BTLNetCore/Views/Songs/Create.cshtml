@@ -1,0 +1,83 @@
+@model BTLNetCore.ViewModels.SongEditViewModel
+
+@{
+    ViewData["Title"] = "Thêm bài hát mới";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-5">
+    <h1>Thêm bài hát mới</h1>
+
+    <form asp-action="Create" method="post" enctype="multipart/form-data" class="mt-4">
+        @Html.AntiForgeryToken()
+
+        <!-- Tiêu đề -->
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label">Tiêu đề bài hát *</label>
+            <input asp-for="Title" class="form-control" placeholder="Nhập tiêu đề">
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+
+        <!-- Ca sĩ -->
+        <div class="mb-3">
+            <label asp-for="SingerId" class="form-label">Ca sĩ *</label>
+            <select asp-for="SingerId" asp-items="ViewBag.Singers" class="form-select">
+                <option value="">-- Chọn ca sĩ --</option>
+            </select>
+            <span asp-validation-for="SingerId" class="text-danger"></span>
+        </div>
+
+        <!-- Nhạc sĩ -->
+        <div class="mb-3">
+            <label asp-for="ComposerId" class="form-label">Nhạc sĩ *</label>
+            <select asp-for="ComposerId" asp-items="ViewBag.Composers" class="form-select">
+                <option value="">-- Chọn nhạc sĩ --</option>
+            </select>
+            <span asp-validation-for="ComposerId" class="text-danger"></span>
+        </div>
+
+        <!-- Ảnh thumbnail -->
+        <div class="mb-3">
+            <label asp-for="ThumbnailFile" class="form-label">Ảnh bìa bài hát</label>
+            <input type="file" asp-for="ThumbnailFile" accept="image/*" class="form-control">
+            <span asp-validation-for="ThumbnailFile" class="text-danger"></span>
+        </div>
+
+        <!-- Lời bài hát (CKEditor) -->
+        <div class="mb-3">
+            <label asp-for="Lyrics" class="form-label">Lời bài hát</label>
+            <textarea asp-for="Lyrics" id="editorLyrics" class="form-control"></textarea>
+        </div>
+
+        <!-- Link MP3 -->
+        <div class="mb-3">
+            <label asp-for="MP3Link" class="form-label">Link MP3</label>
+            <input asp-for="MP3Link" class="form-control" placeholder="https://...">
+        </div>
+
+        <!-- Ngày phát hành -->
+        <div class="mb-3">
+            <label asp-for="ReleaseDate" class="form-label">Ngày phát hành</label>
+            <input asp-for="ReleaseDate" type="date" class="form-control">
+            <span asp-validation-for="ReleaseDate" class="text-danger"></span>
+        </div>
+
+        <!-- Nút -->
+        <div class="mb-3">
+            <button type="submit" class="btn btn-success">Thêm bài hát</button>
+            <a href="@Url.Action("Index")" class="btn btn-secondary">Hủy</a>
+        </div>
+    </form>
+</div>
+
+<!-- CKEditor 5 từ CDN -->
+<script src="https://cdn.ckeditor.com/ckeditor5/39.0.0/classic/ckeditor.js"></script>
+<script>
+    ClassicEditor
+        .create(document.querySelector('#editorLyrics'))
+        .catch(error => console.error(error));
+</script>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
